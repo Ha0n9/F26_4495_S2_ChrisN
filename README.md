@@ -30,7 +30,7 @@ end, with the scan started from the dashboard itself.
 | Unconstrained delegation | `AD.PRIVILEGE.UNCONSTRAINED_DELEGATION` | Implemented |
 | Risky group policy settings | `AD.POLICY.RISKY_GPO` | Implemented |
 | Risky domain or forest trusts | `AD.TRUST.RISKY_TRUST` | Implemented, not yet exercised in the lab |
-| Local administrator passwords not managed by LAPS | `AD.ACCOUNT.LAPS_MISSING` | Implemented |
+| Local administrator passwords not backed up to AD by LAPS | `AD.ACCOUNT.LAPS_MISSING` | Implemented, AD-backed LAPS only |
 
 ## Repository layout
 

@@ -23,6 +23,13 @@ $moduleRoot =
 $script:p = 0; $script:f = 0
 function A($c, $l) { if ($c) { $script:p++; "  pass  $l" } else { $script:f++; "  FAIL  $l" } }
 
+# The check can return a finding together with one or more partial results, so
+# the tests pull each apart by type name rather than by position. Doing it by
+# index would make an assertion pass or fail depending on the order the check
+# happens to emit things in.
+function Find-Finding  { param($Output) @(@($Output) | Where-Object { $_ -and $_.PSObject.TypeNames -notcontains 'ADSecurityAudit.PartialResult' })[0] }
+function Find-Partials { param($Output) @(@($Output) | Where-Object { $_ -and $_.PSObject.TypeNames -contains 'ADSecurityAudit.PartialResult' }) }
+
 $LEGACY_EXPIRY  = 'ms-Mcs-AdmPwdExpirationTime'
 $WINDOWS_EXPIRY = 'msLAPS-PasswordExpirationTime'
 
@@ -225,7 +232,7 @@ A (-not ($r.evidence.propertiesRequested | Where-Object { $PASSWORD_ATTRIBUTES -
 A ($r.evidence.note -match 'No password attribute is requested') 'the evidence states this in words a reader can check'
 
 # ---------------------------------------------------------------------------
-"`nLAPS is not installed at all"
+"`nNo AD-backed LAPS attribute is in the schema"
 Reset-Fixture
 $r = Run
 A (@($r).Count -eq 1)                                  'one finding'
@@ -286,10 +293,12 @@ A (@($r).Count -eq 1)                                  'one finding, not one per
 A ($r.severity -eq 'Medium')                           'Medium while some of the estate is managed'
 A ($r.affectedObjectCount -eq 1)                       'only the unmanaged computer is named'
 A ($r.affectedObjects[0].name -eq 'WS02$')             'by its sam account name'
-A ($r.affectedObjects[0].attributes.issue -eq 'Not managed by LAPS') 'the issue is named'
+A ($r.affectedObjects[0].attributes.issue -eq 'No AD-backed LAPS password found') 'the issue is named, and scoped to what was actually looked at'
 A ($null -eq $r.affectedObjects[0].attributes.lapsGeneration)        'with no generation, because none manages it'
 A ($null -eq $r.affectedObjects[0].attributes.passwordExpires)       'and no expiry'
-A ($r.affectedObjects[0].attributes.detail -match 'organizational unit') 'the detail names the usual cause'
+A ($r.affectedObjects[0].attributes.detail -match 'organizational unit') 'the detail names a possible cause'
+A ($r.affectedObjects[0].attributes.detail -match 'Possible reasons, none of which this check can confirm') 'and presents the causes as possibilities, not findings'
+A ($r.affectedObjects[0].attributes.detail -match 'Entra')           'including a device managed through Entra, which leaves no AD trace'
 A ($r.evidence.computersUnmanaged -eq 1)               'counted as unmanaged'
 A ($r.evidence.computersManaged -eq 1)                 'and the managed one is counted too'
 A ($r.evidence.computersExamined -eq 2)                'both were examined'
@@ -307,12 +316,24 @@ $script:computers = @( (C 'WS01' -WindowsExpiry $future), (C 'WS02' -WindowsExpi
 $r = Run
 A (@($r).Count -eq 1)                                  'reported'
 A ($r.severity -eq 'Low')                              'Low: LAPS reached this machine once, which is a different problem from never'
-A ($r.affectedObjects[0].attributes.issue -eq 'LAPS password overdue for rotation') 'the issue is named'
+A ($r.affectedObjects[0].attributes.issue -eq 'LAPS password expiration time has passed') 'the issue states the observation, not a diagnosis'
 A ($r.affectedObjects[0].attributes.lapsGeneration -eq 'windows') 'the generation that was managing it is recorded'
 A ($null -ne $r.affectedObjects[0].attributes.passwordExpires)    'with the date it expired'
-A ($r.affectedObjects[0].attributes.detail -match 'agent is not running') 'and what that means'
 A ($r.evidence.computersExpired -eq 1)                 'counted as expired'
 A ($r.evidence.computersUnmanaged -eq 0)               'not as unmanaged'
+
+# An expiration time in the past says the timestamp passed. It does not say
+# why, and an offline machine with a perfectly healthy agent leaves exactly
+# the same trace in the directory.
+$detail = $r.affectedObjects[0].attributes.detail
+A ($detail -match 'does not show the password having been rotated') 'the detail reports what the data does not show'
+A ($detail -match 'passed \d+ day')                   'and anchors itself to the observed timestamp'
+A ($detail -match 'this check cannot tell them apart') 'and says the causes cannot be separated'
+A ($detail -match 'offline')                           'listing being offline as one possibility'
+A ($detail -match 'policy-processing cycle')           'and awaiting policy processing as another'
+A (-not ($detail -match 'The agent is not running,')) 'it does not assert that the agent is stopped'
+A (-not ($detail -match 'has been removed\.'))        'nor that the managing policy was removed'
+A ($detail -match 'may genuinely have stopped')       'the agent having stopped is offered as a possibility only'
 
 Reset-Fixture -Windows
 $script:computers = @( (C 'WS01' -WindowsExpiry $stale) )
@@ -396,22 +417,31 @@ A (-not ($r.evidence.propertiesRequested -contains $WINDOWS_EXPIRY)) 'and the at
 
 # ---------------------------------------------------------------------------
 "`nAn expiration value that is present but unreadable"
+# A value that cannot be read is evidence of nothing. Calling the computer
+# unmanaged would invent a finding about a machine nobody read; calling it
+# managed would hide one. It gets its own bucket and makes the result partial.
 Reset-Fixture -Windows
-# Treated as unmanaged, which is the cautious reading, and counted separately
-# so the reader can tell the two apart.
 $script:computers = @( (C 'WS01' -RawWindows 'garbage'), (C 'WS02' -WindowsExpiry $future) )
-$r = Run
-A (@($r).Count -eq 1)                                  'reported'
+$out = @(Run)
+$r = Find-Finding $out
+A ($null -ne $r)                                       'reported'
 A ($r.evidence.unreadableExpiryValues -eq 1)           'counted as unreadable'
-A ($r.evidence.computersUnmanaged -eq 1)               'and as unmanaged'
-A ($r.affectedObjects[0].attributes.detail -match 'could not be read as a time') 'the object says why'
-A ($r.evidence.summary -match 'could not be read')     'and so does the summary'
+A ($r.evidence.computersUnclassified -eq 1)            'and as unclassified'
+A ($r.evidence.computersUnmanaged -eq 0)               'not as unmanaged, because an unreadable value is not an absent one'
+A ($r.evidence.computersManaged -eq 1)                 'nor as managed'
+$object = @($r.affectedObjects | Where-Object { $_.name -eq 'WS01$' })[0]
+A ($object.attributes.issue -eq 'LAPS status could not be determined') 'the object says the status is unknown'
+A ($object.attributes.detail -match 'could not be read as a time') 'and why'
+A ($object.attributes.detail -match 'not counted as managed and not counted as unmanaged') 'and that it is in neither count'
+A ($r.evidence.summary -match 'could not be classified either way') 'the summary says so too'
+A (-not ($r.evidence.summary -match 'counted as unmanaged')) 'and no longer claims they are counted as unmanaged'
 
 Reset-Fixture -Windows
 $script:computers = @( (C 'WS01' -RawWindows 0), (C 'WS02' -WindowsExpiry $future) )
-$r = Run
+$r = Find-Finding @(Run)
 A ($r.evidence.unreadableExpiryValues -eq 0)           'a zero is absent rather than unreadable'
-A ($r.evidence.computersUnmanaged -eq 1)               'and still unmanaged'
+A ($r.evidence.computersUnclassified -eq 0)            'so it is not unclassified'
+A ($r.evidence.computersUnmanaged -eq 1)               'and is unmanaged, which is Case D: a genuinely missing value'
 
 # ---------------------------------------------------------------------------
 "`nThe schema says LAPS exists and nothing answers"
@@ -442,7 +472,164 @@ $out = @(Run)
 A ($out.Count -eq 1)                                   'an unextended schema returns no partial result, because there is no ambiguity'
 
 # ---------------------------------------------------------------------------
-"`nEvidence records how the check ran"
+"`nWhen a partial result is produced, and when it is not"
+# The case the first version of this check got wrong. It folded an unreadable
+# value into the unmanaged count and only reported partial when nothing at all
+# was readable, so a single malformed value in an otherwise healthy domain
+# became a confident finding about a computer nobody had read.
+
+# Case A: everything readable, so nothing is unresolved.
+Reset-Fixture -Windows
+$script:computers = @( (C 'WS01' -WindowsExpiry $future), (C 'WS02' -WindowsExpiry $stale), (C 'WS03' -WindowsExpiry $future) )
+$out = @(Run)
+A ((Find-Partials $out).Count -eq 0)                   'Case A: all values readable produces no partial result'
+A ($null -ne (Find-Finding $out))                      'and the expired one is still reported'
+
+# Case B: nothing readable at all. Two partial results, because two separate
+# things are true: nothing could be classified, and nothing was readable.
+Reset-Fixture -Windows
+$script:computers = @( (C 'WS01' -RawWindows 'garbage'), (C 'WS02' -RawWindows 'also junk') )
+$out = @(Run)
+$partials = Find-Partials $out
+$r = Find-Finding $out
+A ($null -ne $r)                                       'Case B: a finding is still produced'
+A ($partials.Count -eq 2)                              'with two partial results, because two separate things are true'
+A (@($partials | Where-Object { $_.reason -match 'could not be read as a time' }).Count -eq 1) 'one says the computers could not be classified'
+A (@($partials | Where-Object { $_.reason -match 'lost read access' }).Count -eq 1)            'the other says read access could also explain it'
+A (@($partials | Where-Object { $_.checkId -cne 'AD.ACCOUNT.LAPS_MISSING' }).Count -eq 0)      'both carry the check id'
+A ($r.evidence.computersUnclassified -eq 2)            'both are unclassified'
+A ($r.evidence.computersUnmanaged -eq 0)               'and neither is called unmanaged'
+A ($r.severity -eq 'Low')                              'severity is Low, because nothing was established about the estate'
+
+# Case C: the mixed case. One bad value among good ones must still be partial.
+Reset-Fixture -Windows
+$script:computers = @(
+    (C 'WS01' -WindowsExpiry $future)
+    (C 'WS02' -RawWindows 'garbage')
+    (C 'WS03' -WindowsExpiry $future)
+)
+$out = @(Run)
+$partials = Find-Partials $out
+$r = Find-Finding $out
+A ($partials.Count -eq 1)                              'Case C: one unreadable value among readable ones is still partial'
+A ($partials[0].reason -match 'WS02\$')                'and the partial result names the computer'
+A ($partials[0].reason -notmatch 'lost read access')   'without claiming a permission problem, since other values were readable'
+A ($partials[0].reason -match '1 of the 3 computer')   'with the counts stated'
+A ($null -ne $r)                                       'a finding is produced'
+A ($r.evidence.computersUnclassified -eq 1)            'one computer is unclassified'
+A ($r.evidence.computersManaged -eq 2)                 'two are managed'
+A ($r.evidence.computersUnmanaged -eq 0)               'and none is unmanaged'
+A ($r.affectedObjectCount -eq 1)                       'only the unclassified computer is named'
+A ($r.affectedObjects[0].name -eq 'WS02$')             'and it is the right one'
+
+# Case E: a real finding must survive alongside an unclassifiable computer.
+Reset-Fixture -Windows
+$script:computers = @(
+    (C 'WS01')                                   # genuinely no value: a real finding
+    (C 'WS02' -RawWindows 'garbage')             # unreadable: makes the result partial
+    (C 'WS03' -WindowsExpiry $stale)             # expired: another real finding
+    (C 'WS04' -WindowsExpiry $future)            # managed
+)
+$out = @(Run)
+$r = Find-Finding $out
+A ((Find-Partials $out).Count -eq 1)                   'Case E: the unclassifiable computer makes the result partial'
+A ($null -ne $r)                                       'and the finding survives'
+A ($r.affectedObjectCount -eq 3)                       'all three reportable computers are named'
+$names = @($r.affectedObjects.name | Sort-Object)
+A ($names -contains 'WS01$')                           'the one with no value is kept'
+A ($names -contains 'WS03$')                           'the expired one is kept'
+A ($names -contains 'WS02$')                           'and the unreadable one is reported as unknown'
+A (-not ($names -contains 'WS04$'))                    'while the managed one stays out'
+$byName = @{}; foreach ($o in $r.affectedObjects) { $byName[$o.name] = $o }
+A ($byName['WS01$'].attributes.issue -eq 'No AD-backed LAPS password found')     'each keeps its own issue: no value'
+A ($byName['WS03$'].attributes.issue -eq 'LAPS password expiration time has passed') 'expired'
+A ($byName['WS02$'].attributes.issue -eq 'LAPS status could not be determined')  'and unknown'
+A ($r.severity -eq 'Medium')                           'severity reflects the unmanaged computer, not the unreadable one'
+
+# The counts must partition the examined computers exactly, or a number in the
+# report is either double-counted or lost.
+A (($r.evidence.computersManaged + $r.evidence.computersUnmanaged + $r.evidence.computersExpired + $r.evidence.computersUnclassified) -eq $r.evidence.computersExamined) 'the four outcomes add up to what was examined'
+A ($r.evidence.computersClassified -eq ($r.evidence.computersExamined - $r.evidence.computersUnclassified)) 'classified excludes the unclassified'
+A ($r.evidence.readableExpiryValues -eq ($r.evidence.computersManaged + $r.evidence.computersExpired)) 'readable values equal managed plus expired'
+A ($r.evidence.unreadableExpiryValues -eq $r.evidence.computersUnclassified) 'and unreadable values equal the unclassified computers'
+
+# An unclassifiable computer on its own is still worth returning. Silence here
+# would present a computer the check could not read as a clean result.
+Reset-Fixture -Windows
+$script:computers = @( (C 'WS01' -WindowsExpiry $future), (C 'WS02' -RawWindows 'garbage') )
+$out = @(Run)
+A ($null -ne (Find-Finding $out))                      'an unclassifiable computer alone still produces a finding'
+A ((Find-Partials $out).Count -eq 1)                   'and a partial result'
+A ((Find-Finding $out).severity -eq 'Low')             'at Low, because nothing was established about the estate'
+
+# ---------------------------------------------------------------------------
+"`nThe detection scope is stated, and conclusions stay inside it"
+# Windows LAPS can back a password up to Microsoft Entra ID instead of Active
+# Directory. Such a device writes nothing to its AD computer object, so it
+# looks exactly like a device with no LAPS. The check must not report the
+# second as proven when it cannot rule out the first.
+Reset-Fixture
+$r = Find-Finding @(Run)
+A ($r.affectedObjects[0].attributes.issue -eq 'No AD-backed LAPS attributes in this domain') 'the issue is scoped to AD-backed LAPS'
+A (-not ($r.affectedObjects[0].attributes.issue -match 'not installed')) 'and does not say LAPS is not installed'
+A (-not ($r.evidence.summary -match 'LAPS is not installed')) 'nor does the summary'
+A ($r.evidence.summary -match 'AD-backed LAPS attributes were not detected') 'which states what was actually established'
+A ($r.evidence.summary -match 'Entra')                 'and names Entra-backed LAPS as undetermined'
+A ($r.evidence.detectionScope -match 'AD-backed LAPS only') 'the scope is recorded as a field of its own'
+A ($r.evidence.detectionScope -match 'Entra')          'naming Entra'
+A ($r.evidence.detectionScope -match 'restore mode')   'and DSRM'
+A ($r.evidence.limitation -match 'Microsoft Graph API') 'the limitation says what detecting Entra would need'
+A ($r.evidence.limitation -match 'indistinguishable here') 'and that the two are indistinguishable from here'
+A ($r.affectedObjects[0].attributes.detail -match 'not the same as saying the estate has no LAPS at all') 'the detail refuses the broader claim outright'
+A (-not ($r.evidence.note -match 'unmanaged by definition')) 'and nothing claims every computer is unmanaged by definition'
+
+# Both AD-backed generations are still detected, which is what the scoping
+# must not have broken.
+Reset-Fixture -Legacy
+$script:computers = @( (C 'WS01' -LegacyExpiry $future) )
+A ($null -eq (Run))                                    'legacy AD-backed LAPS is still detected as managing a computer'
+Reset-Fixture -Windows
+$script:computers = @( (C 'WS01' -WindowsExpiry $future) )
+A ($null -eq (Run))                                    'Windows AD-backed LAPS likewise'
+Reset-Fixture -Windows -Legacy
+$script:computers = @( (C 'WS01') )
+$r = Find-Finding @(Run)
+A ($r.evidence.detectionScope -match 'AD-backed LAPS only') 'and the scope is stated even when both are in the schema'
+
+Reset-Fixture -Windows
+$script:computers = @( (C 'WS01') )
+$r = Find-Finding @(Run)
+A ($r.evidence.detectionScope -match 'AD-backed LAPS only') 'the scope is also stated on the per-computer path'
+A ($r.evidence.summary -match 'Active Directory only') 'and the summary repeats it'
+
+# ---------------------------------------------------------------------------
+"`nDomain controllers and DSRM"
+# The exclusion is deliberate: a domain controller's local account database
+# holds the DSRM password, which Windows LAPS can manage separately and which
+# this check does not audit.
+Reset-Fixture -Windows
+$script:computers = @( (C 'DC01' -Uac $UAC_SERVER -OperatingSystem 'Windows Server 2022 Datacenter'), (C 'WS01') )
+$r = Find-Finding @(Run)
+A ($r.evidence.domainControllersSkipped -eq 1)         'a domain controller is skipped'
+A (-not ($r.affectedObjects.name -contains 'DC01$'))   'and never named'
+A ($r.evidence.limitation -match 'does not audit directory services restore mode') 'the limitation says DSRM is not audited'
+A ($r.evidence.limitation -match 'SERVER_TRUST_ACCOUNT') 'and how domain controllers are identified'
+
+# The exclusion must catch domain controllers and nothing else. A member
+# server carries WORKSTATION_TRUST_ACCOUNT, the same bit as a workstation, so
+# excluding by operating system name would have swept it up with the rest.
+Reset-Fixture -Windows
+$script:computers = @(
+    (C 'FILE01' -Uac $UAC_WORKSTATION -OperatingSystem 'Windows Server 2022 Standard')
+    (C 'SQL01'  -Uac $UAC_WORKSTATION -OperatingSystem 'Windows Server 2019 Datacenter')
+    (C 'WS01'   -Uac $UAC_WORKSTATION -OperatingSystem 'Windows 11 Enterprise')
+)
+$r = Find-Finding @(Run)
+A ($r.evidence.domainControllersSkipped -eq 0)         'no member server is mistaken for a domain controller'
+A ($r.evidence.computersExamined -eq 3)                'all three are examined'
+A (@($r.affectedObjects.name | Sort-Object) -join ',' -eq 'FILE01$,SQL01$,WS01$') 'and all three are reported'
+
+# ---------------------------------------------------------------------------
 Reset-Fixture -Windows
 $script:computers = @( (C 'WS01'), (C 'DC01' -Uac $UAC_SERVER), (C 'OLD01' -Enabled $false) )
 $r = @(Run)[0]
@@ -450,8 +637,10 @@ A ($r.evidence.computersTotal -eq 3)                   'every computer object is
 A ($r.evidence.computersExamined -eq 1)                'only the eligible one is examined'
 A (($r.evidence.computersUnmanaged + $r.evidence.computersExpired + $r.evidence.computersManaged) -eq $r.evidence.computersExamined) 'and the three outcomes add up to what was examined'
 A ($r.evidence.query -match 'Get-ADComputer')          'the query is recorded'
-A ($r.evidence.limitation -match 'cannot see whether the local administrator passwords') 'the limitation says what it cannot prove'
-A ($r.evidence.note -match 'directory services restore mode') 'and why domain controllers are out of scope'
+A ($r.evidence.limitation -match 'cannot see whether these local administrator passwords are in fact identical') 'the limitation says what it cannot prove'
+A ($r.evidence.limitation -match 'directory services restore mode') 'and that DSRM passwords are out of scope'
+A ($r.evidence.limitation -match 'Microsoft Graph API')            'and why Entra-backed LAPS is not examined'
+A ($r.evidence.note -match 'add up to computersExamined')          'the note explains how the counts relate'
 
 # ---------------------------------------------------------------------------
 "`nJSON round trip"

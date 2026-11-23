@@ -20,7 +20,7 @@ been verified against stubs and fixtures, and are waiting on a lab run.
 | Unconstrained delegation | `AD.PRIVILEGE.UNCONSTRAINED_DELEGATION` | Critical or High | Implemented |
 | Risky group policy settings | `AD.POLICY.RISKY_GPO` | Critical, High or Medium | Implemented |
 | Risky domain or forest trusts | `AD.TRUST.RISKY_TRUST` | Critical, High or Medium | Implemented |
-| Local administrator passwords not managed by LAPS | `AD.ACCOUNT.LAPS_MISSING` | High, Medium or Low | Implemented |
+| Local administrator passwords not backed up to AD by LAPS | `AD.ACCOUNT.LAPS_MISSING` | High, Medium or Low | Implemented |
 
 Every check in the proposal is now implemented. What remains is evaluation,
 not detection.
@@ -29,8 +29,28 @@ The LAPS check is the only one that reports something missing rather than
 something present, and that shape has consequences worth reading before the
 output is trusted.
 
-It never asks for a password. Only the expiration attributes are read, the
-property list it sends to the directory is recorded in the evidence as
+**It detects AD-backed LAPS, and only that.** Windows LAPS can be configured
+to back passwords up to Microsoft Entra ID instead of to Active Directory,
+and a device managed that way writes nothing to its Active Directory computer
+object. To this check such a device is indistinguishable from one with no
+LAPS at all. Detecting it would need the Microsoft Graph API, an application
+registration and directory permissions in Entra, none of which this project
+has, so it is not detected and it is not faked: every conclusion the check
+draws is worded as being about AD-backed LAPS, and the evidence carries a
+`detectionScope` field saying so. An absence of AD LAPS data is never
+reported as proof that a computer is unprotected.
+
+**Directory services restore mode is out of scope.** Windows LAPS can manage
+the DSRM password on a domain controller, which is a different account, a
+different attribute and a different remediation from a member computer's
+local administrator account. This check does not audit it, which is why
+domain controllers are excluded by the `SERVER_TRUST_ACCOUNT` bit rather than
+reported, and why the evidence says the output does not cover every account
+type on every domain-joined system. DSRM auditing belongs in a check of its
+own and has not been written.
+
+**It never asks for a password.** Only the expiration attributes are read,
+the property list it sends to the directory is recorded in the evidence as
 `propertiesRequested` so a reader can audit it, and
 `Tests/verify-laps-check.ps1` fails if any password attribute of either
 generation appears in any query the check makes. The point is not only that
@@ -38,13 +58,33 @@ an ordinary account cannot read those attributes. It is that a tool which
 asks for every local administrator password in the domain would have to be
 trusted with them, and this one is built to need no such trust.
 
-It also reports one case as partial rather than clean. If the schema says
-LAPS exists and not one computer returns a readable expiration time, two
-explanations look identical from an ordinary account: nothing is managed, or
-the audit account has lost read access to the attribute. The finding is still
-reported, at High, because an unmanaged estate is the more dangerous reading
-and should not be withheld. A partial result goes out beside it naming the
-other explanation and how to settle it.
+**Four outcomes per computer, not two.** Managed, no expiration value,
+expiration value in the past, and expiration value present but unreadable.
+The last gets its own bucket and its own wording: an unreadable value is
+evidence of neither management nor its absence, so counting it as unmanaged
+would invent a finding about a computer nobody had read. It contributes to
+neither `computersManaged` nor `computersUnmanaged`, and the four counts
+partition `computersExamined` exactly.
+
+**Partial results, in two situations.** Each is reported separately, because
+they ask the reader to do different things, and the dashboard keeps every
+reason it is given for a check:
+
+- Any computer could not be classified, even one among many. The findings
+  describe the computers that were classified and say nothing about that one,
+  so presenting the result as complete would hide a known gap.
+- No computer returned a readable expiration value at all. Nothing being
+  managed and this audit account having lost read access to the attribute
+  look identical from here. The finding is still reported, at High, because
+  an unmanaged estate is the more dangerous reading and should not be
+  withheld, and the partial result names the other explanation.
+
+**An expiration time in the past is a timestamp, not a diagnosis.** The
+finding says the recorded time has passed and that Active Directory does not
+show a rotation since. It does not say why. A device that has been switched
+off, one that cannot reach a domain controller, one awaiting its next
+policy-processing cycle, and one whose agent has genuinely stopped all leave
+exactly the same trace, so the possible causes are worded as possibilities.
 
 The trust check carries a gap worth stating plainly. The current lab is a
 single domain with no trusts, so a lab run exercises only the path where the
@@ -147,9 +187,9 @@ ADSecurityAudit/
     verify-delegation-check.ps1 96 assertions
     verify-gpo-check.ps1       185 assertions
     verify-trust-check.ps1      74 assertions
-    verify-laps-check.ps1      134 assertions
-    verify-aggregator.ps1       32 assertions
-    verify-lab-seeding.ps1      72 assertions, over ..\..\Lab
+    verify-laps-check.ps1      213 assertions
+    verify-aggregator.ps1       40 assertions
+    verify-lab-seeding.ps1      76 assertions, over ..\..\Lab
 ```
 
 ## Testing
@@ -219,15 +259,21 @@ that a check written against one English-language lab appears to get right:
   Asking the directory for an attribute that is not in the schema is an
   error, so the alternative would be a check that fails on exactly the
   domains it most needs to report on.
-- Where the schema is not extended at all, the computers are not enumerated
-  and the finding describes the domain. Listing every computer in the domain
-  as unmanaged would be true and useless.
-- A LAPS expiration value is read as a FILETIME, and three outcomes are kept
+- Where neither attribute is in the schema, the computers are not enumerated
+  and the finding describes the domain. No computer in such a domain can hold
+  an AD-backed expiration value, so reading every computer object would only
+  confirm what the schema already settled.
+- A LAPS expiration value is read as a FILETIME, and three readings are kept
   apart: no value, a value that is a time, and a value that is not. Only the
-  last is counted as unreadable. Zero is what LAPS writes before a password
+  last is counted as unreadable, and a computer in that state is classified as
+  unknown rather than unmanaged. Zero is what LAPS writes before a password
   exists, so it counts as absent, and treating it as malformed would put a
   number in the report claiming corrupt data where there is an ordinary
   initial state.
+- The unreadable case is tested before the absent case, deliberately. Falling
+  through to the no-value branch is the bug that ordering prevents: the
+  computer has a value, so it is not unmanaged, and the value cannot be read,
+  so it is not managed either.
 - Windows LAPS wins over legacy where a computer has both, because a migrated
   machine keeps the old attribute behind it and the newer agent is the one
   rotating.

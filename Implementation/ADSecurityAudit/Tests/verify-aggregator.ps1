@@ -104,9 +104,26 @@ function Test-RiskyTrust {
     return
 }
 
+$script:lapsBehaviour = 'nothing'
+
 function Test-LapsDeployment {
     param($DomainName, $ExpiredGraceDays, $IncludeDisabledComputers, $ExcludedComputerNames)
-    return
+    if ($script:lapsBehaviour -ne 'findingAndTwoPartials') { return }
+
+    # The real shape this check can return: a finding about the computers it
+    # classified, plus two markers for two separate things it could not settle.
+    New-AuditFinding -CheckId 'AD.ACCOUNT.LAPS_MISSING' -Severity 'Medium' -DomainName $DomainName `
+        -AffectedObjects @(
+            New-AffectedObject -Name 'WS01$' -ObjectClass 'computer' `
+                -DistinguishedName 'CN=WS01,DC=auditlab,DC=test' `
+                -Attributes @{ issue = 'No AD-backed LAPS password found' }
+        ) `
+        -Evidence @{ summary = 'One computer holds no AD-backed LAPS expiration value.'; issueCount = 1 }
+
+    New-AuditPartialResult -CheckId 'AD.ACCOUNT.LAPS_MISSING' `
+        -Reason '1 of the 3 computer(s) examined hold an expiration value that could not be read as a time.'
+    New-AuditPartialResult -CheckId 'AD.ACCOUNT.LAPS_MISSING' `
+        -Reason 'No computer returned a readable expiration value, so lost read access cannot be ruled out.'
 }
 
 $script:gpoBehaviour = 'nothing'
@@ -200,6 +217,24 @@ A (-not ($r.scan.checksFailed.checkId -contains 'AD.POLICY.RISKY_GPO')) 'and not
 A (@($r.findings | Where-Object { $_.checkId -eq 'AD.POLICY.RISKY_GPO' }).Count -eq 1) 'its finding is kept alongside the markers'
 A (@($r.findings | Where-Object { $_.PSObject.Properties.Name -contains 'reason' }).Count -eq 0) 'and no marker leaked into findings'
 $script:gpoBehaviour = 'nothing'
+
+# The LAPS check returns the same shape, and for a reason worth keeping
+# separate from the group policy case: its two markers describe a data problem
+# and a permission problem, and an aggregator that kept only the first would
+# turn an unresolved audit into a confident one.
+$script:lapsBehaviour = 'findingAndTwoPartials'
+$r = Run
+$lapsPartials = @($r.scan.checksPartial | Where-Object { $_.checkId -eq 'AD.ACCOUNT.LAPS_MISSING' })
+A ($lapsPartials.Count -eq 2)                        'both LAPS markers are recorded'
+A (($lapsPartials.reason -join ' ') -match 'could not be read as a time') 'the unreadable-value one survives'
+A (($lapsPartials.reason -join ' ') -match 'lost read access')            'and the read-access one'
+A ($r.scan.checksCompleted -contains 'AD.ACCOUNT.LAPS_MISSING') 'the check still counts as completed'
+A (-not ($r.scan.checksFailed.checkId -contains 'AD.ACCOUNT.LAPS_MISSING')) 'and not as failed'
+A (@($r.findings | Where-Object { $_.checkId -eq 'AD.ACCOUNT.LAPS_MISSING' }).Count -eq 1) 'its finding is kept alongside the markers'
+A (@($r.findings | Where-Object { $_.checkId -eq 'AD.ACCOUNT.LAPS_MISSING' })[0].affectedObjectCount -eq 1) 'with its affected object intact'
+$written = Get-Content -Raw $outFile | ConvertFrom-Json
+A (@($written.scan.checksPartial | Where-Object { $_.checkId -eq 'AD.ACCOUNT.LAPS_MISSING' }).Count -eq 2) 'and both survive the JSON round trip'
+$script:lapsBehaviour = 'nothing'
 
 # ---------------------------------------------------------------------------
 "`nPer-check parameters still reach the check"

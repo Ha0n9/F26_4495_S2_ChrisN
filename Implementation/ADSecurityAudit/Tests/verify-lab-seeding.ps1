@@ -485,6 +485,10 @@ A ($laps.note -match 'the domain itself')                'which the note says is
 A ($laps.note -match 'failed open')                      'and names the failure that would look like a pass'
 A ($laps.notSeeded -match 'Schema Admins')               'with the reason the schema is left alone'
 A ($laps.notSeeded -match 'verify-laps-check')           'and where the other states are covered'
+A ($laps.note -match 'AD-backed LAPS attributes were not detected') 'the expected wording is scoped to AD-backed LAPS'
+A ($laps.note -match 'should not claim LAPS is absent everywhere') 'and the overbroad claim is named as wrong'
+A ($laps.notSeeded -match 'Entra')                       'Entra-backed LAPS is recorded as outside the check'
+A ($laps.notSeeded -match 'restore mode')                'and so are DSRM passwords'
 # Extending the schema is irreversible and forest-wide. A seeding script must
 # not do it, so this asserts the script never tries.
 A (-not ($global:LabProbe.Writes -like '*LapsADSchema*')) 'and the script never extends the schema'
