@@ -61,7 +61,7 @@
     },
     "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP": {
       "technicalName": "Excessive privileged group membership",
-      "title": "Too many people have full control of the domain",
+      "title": "Accounts other than the built-in Administrator have full control of the domain",
       "category": "Privilege management",
       "defaultSeverity": "Critical",
       "whyItMatters": "Members of Domain Admins can do anything in the domain, including reading every password hash. Each extra member is another account an attacker can target to take over the whole environment, and nested groups make this worse because the real member count is larger than the group appears to hold.",
@@ -228,7 +228,7 @@
     },
     "AD.ACCOUNT.LAPS_MISSING": {
       "technicalName": "Local administrator passwords not backed up to AD by LAPS",
-      "title": "These computers are not backing up a local administrator password to Active Directory",
+      "title": "Local administrator passwords are not being backed up to Active Directory by LAPS",
       "category": "Account hygiene",
       "defaultSeverity": "High",
       "whyItMatters": "Every Windows computer has a built-in local administrator account. It is not a domain account, so the domain password policy does not touch it, and nothing makes it change on its own. When those passwords are set from an image, a build script, or a technician doing the same thing on every machine, they end up identical across the whole estate. One of them, read from one machine, is then a working administrator password on every machine. That is the ordinary way a single infected laptop becomes the whole network, and it needs no software flaw: the password simply works where it is tried next. LAPS is the tool that fixes this. It sets a different random password on each computer and rotates it on a schedule, so a password taken from one machine is worth nothing anywhere else.\n\nRead this finding for exactly what it says, because it is the one finding in this tool that reports an absence, and an absence is easy to overstate. The scan reads Active Directory and nothing else. Windows LAPS can be configured to back passwords up to Microsoft Entra ID instead of to Active Directory, and a device set up that way writes nothing to its Active Directory computer object. To this scan such a device looks exactly like a device with no LAPS at all, and nothing in the directory separates the two. So a row here means no AD-backed LAPS data was found for that computer. It does not prove the computer is unprotected.\n\nThe Issue column says which of four situations each row is in. No AD-backed LAPS attributes in this domain means the schema has never been extended, so there is no AD-backed deployment at all. No AD-backed LAPS password found means the schema exists and this computer holds no expiration value. LAPS password expiration time has passed means the recorded time is behind us and the directory shows no rotation since, which is a timestamp and not a diagnosis: a machine that has simply been switched off looks the same. LAPS status could not be determined means the computer holds a value the scan could not read as a time, so it is counted as neither managed nor unmanaged, and the whole check is reported as partial because of it.",
@@ -245,7 +245,7 @@
         "Do not treat this as finished once LAPS is deployed. Consider also disabling the built-in local administrator account where nothing needs it, so there is no password to manage in the first place.",
         "Note what this check does not cover. Domain controllers are excluded on purpose: their local account database holds the directory services restore mode password, which Windows LAPS can manage separately and which this scan does not audit. If DSRM passwords matter to you, that needs checking another way."
       ],
-      "objectColumnLabel": "Computer",
+      "objectColumnLabel": "Computer or domain",
       "keyAttributes": [
         "issue",
         "operatingSystem",

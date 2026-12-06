@@ -778,11 +778,39 @@ $groundTruth.expected['AD.TRUST.RISKY_TRUST'] = [ordered]@{
 
 $groundTruth.expected['AD.ACCOUNT.LAPS_MISSING'] = [ordered]@{
     shouldDetect     = $true
-    objects          = @($DomainName)
+    # The domain's DNS name, which is the name the check gives the single
+    # affected object. An earlier version wrote @($DomainName), a variable
+    # this script never defines, so the ground truth recorded null and a
+    # correct finding was scored as an unexpected object.
+    objects          = @($domain.DNSRoot)
     expectedSeverity = 'High'
     note             = 'The lab has no AD-backed LAPS, so the correct result is one finding at High severity whose single affected object is the domain itself, with schemaExtended false and computersExamined zero in its evidence. A finding that lists individual computers would mean the check decided the schema was extended when it is not. No finding at all would mean the schema probe failed open, which is the failure this project cares about most. The finding should say that AD-backed LAPS attributes were not detected, and should not claim LAPS is absent everywhere, because the check reads Active Directory only.'
     notSeeded        = 'LAPS is deliberately not installed. Update-LapsADSchema requires Schema Admins, cannot be reversed, and changes the whole forest, so this script does not run it: a seeding script should not make a permanent forest-wide change to create a fixture. The states that need LAPS present (a computer outside the policy, an expiration time that has passed, an unreadable expiration value, both generations side by side during a migration) are covered by Tests/verify-laps-check.ps1 against stubs rather than by the lab. Two things are outside the check itself and so outside this fixture as well: Microsoft Entra-backed LAPS, which needs the Graph API, and directory services restore mode passwords on domain controllers, which need a check of their own.'
 }
+
+# ---------------------------------------------------------------------------
+# Stale accounts, completed.
+#
+# Section 1 records only the stale_user_* accounts it made for this check,
+# but every fixture account the script creates is enabled and never signed
+# into, so the stale check is right to report all of them once the grace
+# period is 0. A ground truth that named only the three stale_user_* accounts
+# scored the rest as false positives on the first live run. The list is read
+# back from the directory here, after every section has run, so it holds the
+# accounts that actually exist rather than the ones the script meant to make.
+# ---------------------------------------------------------------------------
+
+$fixtureNeverSignedIn = foreach ($ou in @($staffOu, $serviceOu)) {
+    if (-not (Get-ADOrganizationalUnit -Filter "DistinguishedName -eq '$ou'" -ErrorAction SilentlyContinue)) { continue }
+    Get-ADUser -Filter 'Enabled -eq $true' -SearchBase $ou -Properties LastLogonDate |
+        Where-Object { -not $_.LastLogonDate } |
+        Select-Object -ExpandProperty SamAccountName
+}
+
+$groundTruth.expected['AD.ACCOUNT.STALE_ENABLED'].objects =
+    @(@($staleCreated) + @($fixtureNeverSignedIn) | Sort-Object -Unique)
+$groundTruth.expected['AD.ACCOUNT.STALE_ENABLED'].note =
+    'Enabled, never signed in, so LastLogonDate is null. stale_user_1 to 3 exist for this check alone; the other fixture accounts are listed because they are never signed into either, and a scan with NewAccountGraceDays 0 must report them. Accounts outside the fixture OUs that have never signed in are not recorded here and will appear as unexpected objects.'
 
 # ---------------------------------------------------------------------------
 
