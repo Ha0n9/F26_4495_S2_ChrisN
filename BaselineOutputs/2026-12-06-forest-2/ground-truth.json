@@ -1,0 +1,118 @@
+﻿{
+    "seededAt":  "2026-12-07T08:31:16Z",
+    "domain":  "auditlab.test",
+    "expected":  {
+                     "AD.ACCOUNT.STALE_ENABLED":  {
+                                                      "shouldDetect":  true,
+                                                      "objects":  [
+                                                                      "lab_helpdesk_1",
+                                                                      "lab_helpdesk_2",
+                                                                      "lab_helpdesk_3",
+                                                                      "lab_helpdesk_4",
+                                                                      "lab_overprivileged",
+                                                                      "lab_svc_backup",
+                                                                      "lab_svc_portal",
+                                                                      "lab_svc_sql",
+                                                                      "lab_svc_web",
+                                                                      "stale_user_1",
+                                                                      "stale_user_2",
+                                                                      "stale_user_3"
+                                                                  ],
+                                                      "note":  "Enabled, never signed in, so LastLogonDate is null. stale_user_1 to 3 exist for this check alone; the other fixture accounts are listed because they are never signed into either, and a scan with NewAccountGraceDays 0 must report them. Accounts outside the fixture OUs that have never signed in are not recorded here and will appear as unexpected objects."
+                                                  },
+                     "AD.POLICY.WEAK_PASSWORD":  {
+                                                     "shouldDetect":  true,
+                                                     "objects":  [
+                                                                     "Default Domain Policy"
+                                                                 ],
+                                                     "failedControls":  [
+                                                                            "minPasswordLength",
+                                                                            "complexityEnabled",
+                                                                            "lockoutThreshold"
+                                                                        ]
+                                                 },
+                     "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP":  {
+                                                                     "shouldDetect":  true,
+                                                                     "objects":  [
+                                                                                     "lab_overprivileged",
+                                                                                     "lab_helpdesk_1",
+                                                                                     "lab_helpdesk_2",
+                                                                                     "lab_helpdesk_3",
+                                                                                     "lab_helpdesk_4",
+                                                                                     "lab_svc_backup"
+                                                                                 ],
+                                                                     "note":  "One direct member, plus 4 users inheriting through Domain Admins \u003c- LabITSupport \u003c- LabHelpdeskL1. lab_svc_backup is also a direct member, seeded in section 4."
+                                                                 },
+                     "AD.PRIVILEGE.KERBEROASTING":  {
+                                                        "shouldDetect":  true,
+                                                        "objects":  [
+                                                                        "lab_svc_sql",
+                                                                        "lab_svc_web",
+                                                                        "lab_svc_backup",
+                                                                        "lab_svc_portal"
+                                                                    ],
+                                                        "expectedSeverity":  "Critical",
+                                                        "note":  "Three user accounts with service principal names. lab_svc_sql and lab_svc_backup leave msDS-SupportedEncryptionTypes unset so RC4 is permitted; lab_svc_web is AES only. lab_svc_backup is privileged, which is what raises the finding to Critical. krbtgt also holds an SPN and must not be reported. lab_svc_portal, seeded in section 5, also holds an SPN and is expected here.",
+                                                        "mustNotDetect":  [
+                                                                              "krbtgt"
+                                                                          ],
+                                                        "notSeeded":  "An old password, because PasswordLastSet is maintained by the directory and cannot be written."
+                                                    },
+                     "AD.PRIVILEGE.UNCONSTRAINED_DELEGATION":  {
+                                                                   "shouldDetect":  true,
+                                                                   "objects":  [
+                                                                                   "LAB-APP01$",
+                                                                                   "lab_svc_portal"
+                                                                               ],
+                                                                   "expectedSeverity":  "Critical",
+                                                                   "note":  "Accounts carrying TRUSTED_FOR_DELEGATION, recorded as each one was flagged. All are enabled, which is what makes the finding Critical rather than High.",
+                                                                   "mustNotDetect":  [
+                                                                                         "DC01$"
+                                                                                     ],
+                                                                   "mustNotDetectNote":  "Every writable domain controller holds this flag by design and is excluded by the SERVER_TRUST_ACCOUNT bit. A scan that reports DC01 here has regressed.",
+                                                                   "managedServiceAccountSeeded":  false,
+                                                                   "notSeeded":  "A managed service account. Pass -IncludeManagedServiceAccount, which needs a KDS root key in the forest, to cover that path against a live directory."
+                                                               },
+                     "AD.POLICY.RISKY_GPO":  {
+                                                 "shouldDetect":  true,
+                                                 "objects":  [
+                                                                 "Lab Legacy Preferences",
+                                                                 "Lab Workstation Rights"
+                                                             ],
+                                                 "expectedSeverity":  "Critical",
+                                                 "note":  "Lab Legacy Preferences carries two cpassword attributes: Groups.xml holds a value shaped like Group Policy Preferences ciphertext, reported as a recoverable password, and Drives.xml holds one that is not, reported without that claim. Lab Workstation Rights grants SeDebugPrivilege and SeImpersonatePrivilege to Authenticated Users and switches on the guest account, which is 3 further issues. SeBackupPrivilege is granted only to Administrators and must not be reported.",
+                                                 "expectedIssues":  5,
+                                                 "expectedStoredPasswordCount":  1,
+                                                 "expectedUnverifiedCpasswordCount":  1,
+                                                 "cpasswordNote":  "Neither value is an encrypted password. The one in Groups.xml is random bytes with the right format, generated fresh on each run, because the check validates the format and never decrypts. No recoverable credential is stored in the lab or in the repository.",
+                                                 "mustNotDetect":  [
+                                                                       "SeBackupPrivilege"
+                                                                   ],
+                                                 "notSeeded":  "Neither policy is linked to an organizational unit, so nothing in the lab applies these settings. The check reads policy contents rather than scope, which is recorded as a limitation on the finding."
+                                             },
+                     "AD.TRUST.RISKY_TRUST":  {
+                                                  "shouldDetect":  false,
+                                                  "objects":  [
+
+                                                              ],
+                                                  "expectedSeverity":  null,
+                                                  "note":  "This lab is a single domain in a single forest with no trusts, so the correct result for this check is no finding at all. A result with no trust finding is a pass. A result containing one means either that a trust was added to the lab outside this script, or that the check is reporting something it should not.",
+                                                  "notSeeded":  "A trust requires a second domain in a second forest. Promoting a second domain controller is outside what this script does, so the risky settings this check looks for are covered by Tests/verify-trust-check.ps1 against a stubbed Get-ADTrust rather than by the lab. The gap is real and is recorded here rather than left implicit."
+                                              },
+                     "AD.ACCOUNT.LAPS_MISSING":  {
+                                                     "shouldDetect":  true,
+                                                     "objects":  [
+                                                                     "auditlab.test"
+                                                                 ],
+                                                     "expectedSeverity":  "High",
+                                                     "note":  "The lab has no AD-backed LAPS, so the correct result is one finding at High severity whose single affected object is the domain itself, with schemaExtended false and computersExamined zero in its evidence. A finding that lists individual computers would mean the check decided the schema was extended when it is not. No finding at all would mean the schema probe failed open, which is the failure this project cares about most. The finding should say that AD-backed LAPS attributes were not detected, and should not claim LAPS is absent everywhere, because the check reads Active Directory only.",
+                                                     "notSeeded":  "LAPS is deliberately not installed. Update-LapsADSchema requires Schema Admins, cannot be reversed, and changes the whole forest, so this script does not run it: a seeding script should not make a permanent forest-wide change to create a fixture. The states that need LAPS present (a computer outside the policy, an expiration time that has passed, an unreadable expiration value, both generations side by side during a migration) are covered by Tests/verify-laps-check.ps1 against stubs rather than by the lab. Two things are outside the check itself and so outside this fixture as well: Microsoft Entra-backed LAPS, which needs the Graph API, and directory services restore mode passwords on domain controllers, which need a check of their own."
+                                                 }
+                 },
+    "originalPasswordPolicy":  {
+                                   "minPasswordLength":  14,
+                                   "complexityEnabled":  true,
+                                   "lockoutThreshold":  5,
+                                   "passwordHistoryCount":  24
+                               }
+}

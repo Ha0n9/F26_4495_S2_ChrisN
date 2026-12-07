@@ -1,0 +1,142 @@
+﻿{
+    "schemaVersion":  "1.0",
+    "scan":  {
+                 "scanId":  "1709d85b-0ee5-4a8b-bffb-74e8b2522f1f",
+                 "startedAt":  "2026-12-06T19:14:43Z",
+                 "completedAt":  "2026-12-06T19:14:47Z",
+                 "moduleName":  "ADSecurityAudit",
+                 "moduleVersion":  "0.1.0",
+                 "domain":  {
+                                "dnsName":  "auditlab.test",
+                                "netbiosName":  "AUDITLAB",
+                                "domainFunctionalLevel":  "Windows2016Domain",
+                                "domainControllerQueried":  "DC01.auditlab.test"
+                            },
+                 "executedBy":  {
+                                    "account":  "AUDITLAB\\audit_user",
+                                    "hadDomainAdminRights":  false
+                                },
+                 "checksRequested":  [
+                                         "AD.ACCOUNT.STALE_ENABLED",
+                                         "AD.POLICY.WEAK_PASSWORD",
+                                         "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP",
+                                         "AD.PRIVILEGE.KERBEROASTING",
+                                         "AD.PRIVILEGE.UNCONSTRAINED_DELEGATION",
+                                         "AD.POLICY.RISKY_GPO",
+                                         "AD.TRUST.RISKY_TRUST",
+                                         "AD.ACCOUNT.LAPS_MISSING"
+                                     ],
+                 "checksCompleted":  [
+                                         "AD.ACCOUNT.STALE_ENABLED",
+                                         "AD.POLICY.WEAK_PASSWORD",
+                                         "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP",
+                                         "AD.PRIVILEGE.KERBEROASTING",
+                                         "AD.PRIVILEGE.UNCONSTRAINED_DELEGATION",
+                                         "AD.POLICY.RISKY_GPO",
+                                         "AD.TRUST.RISKY_TRUST",
+                                         "AD.ACCOUNT.LAPS_MISSING"
+                                     ],
+                 "checksFailed":  [
+
+                                  ],
+                 "checksPartial":  [
+
+                                   ]
+             },
+    "findings":  [
+                     {
+                         "findingId":  "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP:auditlab.test:1",
+                         "checkId":  "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP",
+                         "severity":  "Critical",
+                         "detectedAt":  "2026-12-06T19:14:45Z",
+                         "affectedObjectCount":  1,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "Admin Chris",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=Admin Chris,OU=PrivilegedUsers,OU=Tier0,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "membershipPath":  "Domain Admins -\u003e Admin Chris",
+                                                                        "privilegedGroup":  "Domain Admins",
+                                                                        "isDirectMember":  true,
+                                                                        "nestingDepth":  0,
+                                                                        "membersNotExpanded":  false
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "query":  "Get-ADGroup -Identity \u003cdomain SID\u003e-\u003cRID\u003e; Get-ADGroupMember walked one level at a time",
+                                          "privilegedGroup":  "Domain Admins",
+                                          "directMemberCount":  1,
+                                          "parametersUsed":  {
+                                                                 "maxNestingDepth":  5,
+                                                                 "privilegedGroupRids":  [
+                                                                                             512,
+                                                                                             519,
+                                                                                             518
+                                                                                         ],
+                                                                 "resolveNestedGroups":  true,
+                                                                 "excludedRids":  [
+                                                                                      500
+                                                                                  ]
+                                                             },
+                                          "inheritedMemberCount":  0,
+                                          "summary":  "Domain Admins holds 1 account(s) with domain-wide privilege.",
+                                          "note":  "Membership is walked manually rather than with -Recursive, because -Recursive discards the chain the privilege arrived through.",
+                                          "privilegedGroupSid":  "S-1-5-21-2780153191-1487848967-1390475508-512"
+                                      }
+                     },
+                     {
+                         "findingId":  "AD.ACCOUNT.LAPS_MISSING:auditlab.test:1",
+                         "checkId":  "AD.ACCOUNT.LAPS_MISSING",
+                         "severity":  "High",
+                         "detectedAt":  "2026-12-06T19:14:47Z",
+                         "affectedObjectCount":  1,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "auditlab.test",
+                                                     "objectClass":  "domainDNS",
+                                                     "distinguishedName":  "DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "issue":  "No AD-backed LAPS attributes in this domain",
+                                                                        "detail":  "Neither the Windows LAPS nor the legacy Microsoft LAPS expiration attribute exists in this domain\u0027s schema, so no computer here is backing up a local administrator password to Active Directory through LAPS. This is not the same as saying the estate has no LAPS at all: Windows LAPS can be configured to back passwords up to Microsoft Entra ID instead, and a device managed that way writes nothing to its Active Directory computer object. This check reads Active Directory only, so it cannot tell a domain with no LAPS from one whose devices are managed through Entra.",
+                                                                        "legacyLapsInSchema":  false,
+                                                                        "windowsLapsInSchema":  false,
+                                                                        "computersExamined":  0
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "issueCount":  1,
+                                          "computersUnmanaged":  0,
+                                          "note":  "The computers were not enumerated. With neither attribute in the schema, no computer in the domain can hold an AD-backed LAPS expiration value, so reading every computer object would confirm what the schema already settled.",
+                                          "computersUnclassified":  0,
+                                          "limitation":  "This check reports only what Active Directory shows. It does not examine Microsoft Entra-backed LAPS, which would require the Microsoft Graph API and directory permissions this project does not have, so a device whose password is backed up to Entra is indistinguishable here from one with no LAPS at all. It does not audit directory services restore mode passwords on domain controllers, which Windows LAPS can manage separately. And it cannot see whether these local administrator passwords are in fact identical across the estate, whether another password manager covers them, or whether the local administrator account has been disabled. Each of those is a manual confirmation.",
+                                          "propertiesRequested":  [
+                                                                      "schema: lDAPDisplayName only"
+                                                                  ],
+                                          "schemaExtended":  false,
+                                          "computersManaged":  0,
+                                          "query":  "Get-ADRootDSE, then Get-ADObject against the schema naming context for lDAPDisplayName \u0027msLAPS-PasswordExpirationTime\u0027 and \u0027ms-Mcs-AdmPwdExpirationTime\u0027",
+                                          "computersExpired":  0,
+                                          "generationsInSchema":  [
+
+                                                                  ],
+                                          "domainControllersSkipped":  0,
+                                          "computersExamined":  0,
+                                          "parametersUsed":  {
+                                                                 "includeDisabledComputers":  false,
+                                                                 "expiredGraceDays":  7,
+                                                                 "excludedComputerNames":  [
+
+                                                                                           ]
+                                                             },
+                                          "detectionScope":  "AD-backed LAPS only. Microsoft Entra-backed LAPS is not examined, and directory services restore mode passwords on domain controllers are not audited.",
+                                          "summary":  "AD-backed LAPS attributes were not detected in this domain. Neither the Windows LAPS nor the legacy Microsoft LAPS expiration attribute is present in the schema, so no local administrator password here is being backed up to Active Directory by LAPS. This check does not determine whether devices use Microsoft Entra-backed LAPS instead, and reads Active Directory only.",
+                                          "computersTotal":  0,
+                                          "readableExpiryValues":  0,
+                                          "unreadableExpiryValues":  0
+                                      }
+                     }
+                 ]
+}

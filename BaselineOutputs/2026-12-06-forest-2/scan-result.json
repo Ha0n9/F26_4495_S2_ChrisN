@@ -1,0 +1,690 @@
+﻿{
+    "schemaVersion":  "1.0",
+    "scan":  {
+                 "scanId":  "09eda453-0254-4a1c-a4e0-1de914382042",
+                 "startedAt":  "2026-12-07T08:33:23Z",
+                 "completedAt":  "2026-12-07T08:33:25Z",
+                 "moduleName":  "ADSecurityAudit",
+                 "moduleVersion":  "0.1.0",
+                 "domain":  {
+                                "dnsName":  "auditlab.test",
+                                "netbiosName":  "AUDITLAB",
+                                "domainFunctionalLevel":  "Windows2016Domain",
+                                "domainControllerQueried":  "DC01.auditlab.test"
+                            },
+                 "executedBy":  {
+                                    "account":  "AUDITLAB\\audit_user",
+                                    "hadDomainAdminRights":  false
+                                },
+                 "checksRequested":  [
+                                         "AD.ACCOUNT.STALE_ENABLED",
+                                         "AD.POLICY.WEAK_PASSWORD",
+                                         "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP",
+                                         "AD.PRIVILEGE.KERBEROASTING",
+                                         "AD.PRIVILEGE.UNCONSTRAINED_DELEGATION",
+                                         "AD.POLICY.RISKY_GPO",
+                                         "AD.TRUST.RISKY_TRUST",
+                                         "AD.ACCOUNT.LAPS_MISSING"
+                                     ],
+                 "checksCompleted":  [
+                                         "AD.ACCOUNT.STALE_ENABLED",
+                                         "AD.POLICY.WEAK_PASSWORD",
+                                         "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP",
+                                         "AD.PRIVILEGE.KERBEROASTING",
+                                         "AD.PRIVILEGE.UNCONSTRAINED_DELEGATION",
+                                         "AD.POLICY.RISKY_GPO",
+                                         "AD.TRUST.RISKY_TRUST",
+                                         "AD.ACCOUNT.LAPS_MISSING"
+                                     ],
+                 "checksFailed":  [
+
+                                  ],
+                 "checksPartial":  [
+
+                                   ]
+             },
+    "findings":  [
+                     {
+                         "findingId":  "AD.ACCOUNT.STALE_ENABLED:auditlab.test:1",
+                         "checkId":  "AD.ACCOUNT.STALE_ENABLED",
+                         "severity":  "High",
+                         "detectedAt":  "2026-12-07T08:33:24Z",
+                         "affectedObjectCount":  13,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "chris.user",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=Chris User,OU=IT,OU=Staff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-11-30T19:57:36Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-11-30T19:57:36Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "stale_user_1",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=stale_user_1,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:16Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:16Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "stale_user_2",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=stale_user_2,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:17Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:17Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "stale_user_3",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=stale_user_3,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:17Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:17Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_overprivileged",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_overprivileged,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:17Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:17Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_helpdesk_1",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_helpdesk_1,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:17Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:17Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_helpdesk_2",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_helpdesk_2,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:17Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:17Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_helpdesk_3",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_helpdesk_3,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:17Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:17Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_helpdesk_4",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_helpdesk_4,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:17Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:17Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_sql",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_sql,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:18Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:18Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_web",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_web,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:18Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:18Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_backup",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_backup,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:18Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:18Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_portal",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_portal,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "passwordLastSet":  "2026-12-07T08:31:18Z",
+                                                                        "daysInactive":  null,
+                                                                        "lastLogonDate":  null,
+                                                                        "whenCreated":  "2026-12-07T08:31:18Z",
+                                                                        "enabled":  true
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "limitation":  "LastLogonDate derives from lastLogonTimestamp, which replicates every 9 to 14 days by default, so inactivity figures are approximate to within that window.",
+                                          "parametersUsed":  {
+                                                                 "includeNeverLoggedOn":  true,
+                                                                 "excludedOrganizationalUnits":  [
+
+                                                                                                 ],
+                                                                 "newAccountGraceDays":  0,
+                                                                 "inactiveDays":  90
+                                                             },
+                                          "inactiveCount":  0,
+                                          "summary":  "13 enabled accounts have never been signed into.",
+                                          "neverSignedInCount":  13,
+                                          "query":  "Get-ADUser -Filter \u0027Enabled -eq $true\u0027 -Properties LastLogonDate,whenCreated,PasswordLastSet"
+                                      }
+                     },
+                     {
+                         "findingId":  "AD.POLICY.WEAK_PASSWORD:auditlab.test:1",
+                         "checkId":  "AD.POLICY.WEAK_PASSWORD",
+                         "severity":  "Critical",
+                         "detectedAt":  "2026-12-07T08:33:24Z",
+                         "affectedObjectCount":  1,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "Default Domain Policy",
+                                                     "objectClass":  "domainDNS",
+                                                     "distinguishedName":  "DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "maxPasswordAgeDays":  42,
+                                                                        "minPasswordLength":  6,
+                                                                        "complexityEnabled":  false,
+                                                                        "passwordHistoryCount":  3,
+                                                                        "reversibleEncryptionEnabled":  false,
+                                                                        "lockoutThreshold":  0
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "summary":  "The domain password policy failed 3 of the baseline controls.",
+                                          "parametersUsed":  {
+                                                                 "lockoutThresholdBaseline":  5,
+                                                                 "minPasswordLengthBaseline":  14,
+                                                                 "requireComplexity":  true
+                                                             },
+                                          "query":  "Get-ADDefaultDomainPasswordPolicy",
+                                          "failedControls":  [
+                                                                 "minPasswordLength",
+                                                                 "complexityEnabled",
+                                                                 "lockoutThreshold"
+                                                             ]
+                                      }
+                     },
+                     {
+                         "findingId":  "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP:auditlab.test:1",
+                         "checkId":  "AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP",
+                         "severity":  "Critical",
+                         "detectedAt":  "2026-12-07T08:33:24Z",
+                         "affectedObjectCount":  7,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "Admin Chris",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=Admin Chris,OU=PrivilegedUsers,OU=Tier0,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "membershipPath":  "Domain Admins -\u003e Admin Chris",
+                                                                        "privilegedGroup":  "Domain Admins",
+                                                                        "isDirectMember":  true,
+                                                                        "nestingDepth":  0,
+                                                                        "membersNotExpanded":  false
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_overprivileged",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_overprivileged,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "membershipPath":  "Domain Admins -\u003e lab_overprivileged",
+                                                                        "privilegedGroup":  "Domain Admins",
+                                                                        "isDirectMember":  true,
+                                                                        "nestingDepth":  0,
+                                                                        "membersNotExpanded":  false
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_backup",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_backup,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "membershipPath":  "Domain Admins -\u003e lab_svc_backup",
+                                                                        "privilegedGroup":  "Domain Admins",
+                                                                        "isDirectMember":  true,
+                                                                        "nestingDepth":  0,
+                                                                        "membersNotExpanded":  false
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_helpdesk_1",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_helpdesk_1,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "membershipPath":  "Domain Admins -\u003e LabITSupport -\u003e LabHelpdeskL1 -\u003e lab_helpdesk_1",
+                                                                        "privilegedGroup":  "Domain Admins",
+                                                                        "isDirectMember":  false,
+                                                                        "nestingDepth":  2,
+                                                                        "membersNotExpanded":  false
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_helpdesk_2",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_helpdesk_2,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "membershipPath":  "Domain Admins -\u003e LabITSupport -\u003e LabHelpdeskL1 -\u003e lab_helpdesk_2",
+                                                                        "privilegedGroup":  "Domain Admins",
+                                                                        "isDirectMember":  false,
+                                                                        "nestingDepth":  2,
+                                                                        "membersNotExpanded":  false
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_helpdesk_3",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_helpdesk_3,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "membershipPath":  "Domain Admins -\u003e LabITSupport -\u003e LabHelpdeskL1 -\u003e lab_helpdesk_3",
+                                                                        "privilegedGroup":  "Domain Admins",
+                                                                        "isDirectMember":  false,
+                                                                        "nestingDepth":  2,
+                                                                        "membersNotExpanded":  false
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_helpdesk_4",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_helpdesk_4,OU=LabStaff,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "membershipPath":  "Domain Admins -\u003e LabITSupport -\u003e LabHelpdeskL1 -\u003e lab_helpdesk_4",
+                                                                        "privilegedGroup":  "Domain Admins",
+                                                                        "isDirectMember":  false,
+                                                                        "nestingDepth":  2,
+                                                                        "membersNotExpanded":  false
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "query":  "Get-ADGroup -Identity \u003cdomain SID\u003e-\u003cRID\u003e; Get-ADGroupMember walked one level at a time",
+                                          "privilegedGroup":  "Domain Admins",
+                                          "directMemberCount":  3,
+                                          "parametersUsed":  {
+                                                                 "maxNestingDepth":  5,
+                                                                 "privilegedGroupRids":  [
+                                                                                             512,
+                                                                                             519,
+                                                                                             518
+                                                                                         ],
+                                                                 "resolveNestedGroups":  true,
+                                                                 "excludedRids":  [
+                                                                                      500
+                                                                                  ]
+                                                             },
+                                          "inheritedMemberCount":  4,
+                                          "summary":  "Domain Admins holds 7 account(s) with domain-wide privilege: 3 directly and 4 through nested groups.",
+                                          "note":  "Membership is walked manually rather than with -Recursive, because -Recursive discards the chain the privilege arrived through.",
+                                          "privilegedGroupSid":  "S-1-5-21-2780153191-1487848967-1390475508-512"
+                                      }
+                     },
+                     {
+                         "findingId":  "AD.PRIVILEGE.KERBEROASTING:auditlab.test:1",
+                         "checkId":  "AD.PRIVILEGE.KERBEROASTING",
+                         "severity":  "Critical",
+                         "detectedAt":  "2026-12-07T08:33:24Z",
+                         "affectedObjectCount":  4,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "lab_svc_sql",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_sql,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "enabled":  true,
+                                                                        "isPrivileged":  false,
+                                                                        "rc4Permitted":  true,
+                                                                        "passwordNeverExpires":  true,
+                                                                        "passwordLastSet":  "2026-12-07T08:31:18Z",
+                                                                        "servicePrincipalNames":  "MSSQLSvc/db01.auditlab.test:1433",
+                                                                        "encryptionTypes":  "not set",
+                                                                        "spnCount":  1,
+                                                                        "passwordAgeDays":  0
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_web",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_web,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "enabled":  true,
+                                                                        "isPrivileged":  false,
+                                                                        "rc4Permitted":  false,
+                                                                        "passwordNeverExpires":  true,
+                                                                        "passwordLastSet":  "2026-12-07T08:31:18Z",
+                                                                        "servicePrincipalNames":  "HTTP/intranet.auditlab.test; HTTP/web01.auditlab.test",
+                                                                        "encryptionTypes":  "AES128, AES256",
+                                                                        "spnCount":  2,
+                                                                        "passwordAgeDays":  0
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_backup",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_backup,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "enabled":  true,
+                                                                        "isPrivileged":  true,
+                                                                        "rc4Permitted":  true,
+                                                                        "passwordNeverExpires":  true,
+                                                                        "passwordLastSet":  "2026-12-07T08:31:18Z",
+                                                                        "servicePrincipalNames":  "BackupSvc/backup01.auditlab.test",
+                                                                        "encryptionTypes":  "not set",
+                                                                        "spnCount":  1,
+                                                                        "passwordAgeDays":  0
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_portal",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_portal,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "enabled":  true,
+                                                                        "isPrivileged":  false,
+                                                                        "rc4Permitted":  true,
+                                                                        "passwordNeverExpires":  true,
+                                                                        "passwordLastSet":  "2026-12-07T08:31:18Z",
+                                                                        "servicePrincipalNames":  "HTTP/portal.auditlab.test",
+                                                                        "encryptionTypes":  "not set",
+                                                                        "spnCount":  1,
+                                                                        "passwordAgeDays":  0
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "limitation":  "Privilege is read from adminCount, which the directory sets when an account joins a protected group but does not always clear when it leaves. An account reported as privileged may have held that privilege in the past rather than today.",
+                                          "summary":  "4 user account(s) carry a service principal name and can therefore be asked for an offline-crackable ticket by any domain user. 1 of them also hold privileged group membership. 3 permit RC4, which cracks far faster than AES.",
+                                          "rc4PermittedCount":  3,
+                                          "parametersUsed":  {
+                                                                 "excludedRids":  [
+                                                                                      502
+                                                                                  ],
+                                                                 "includeDisabledAccounts":  false,
+                                                                 "excludedAccountNames":  [
+
+                                                                                          ],
+                                                                 "stalePasswordDays":  365
+                                                             },
+                                          "query":  "Get-ADUser -LDAPFilter \u0027(\u0026(objectCategory=person)(objectClass=user)(servicePrincipalName=*))\u0027",
+                                          "privilegedCount":  1,
+                                          "stalePasswordCount":  0,
+                                          "exposedAccountCount":  4,
+                                          "note":  "Computer accounts and group managed service accounts are excluded by objectCategory=person, because their passwords are directory-managed and not realistically crackable. krbtgt is excluded by RID 502."
+                                      }
+                     },
+                     {
+                         "findingId":  "AD.PRIVILEGE.UNCONSTRAINED_DELEGATION:auditlab.test:1",
+                         "checkId":  "AD.PRIVILEGE.UNCONSTRAINED_DELEGATION",
+                         "severity":  "Critical",
+                         "detectedAt":  "2026-12-07T08:33:24Z",
+                         "affectedObjectCount":  2,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "LAB-APP01$",
+                                                     "objectClass":  "computer",
+                                                     "distinguishedName":  "CN=LAB-APP01,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "alsoHasConstrainedDelegation":  false,
+                                                                        "servicePrincipalNames":  null,
+                                                                        "operatingSystem":  "Windows Server 2022 Standard",
+                                                                        "accountCategory":  "computer",
+                                                                        "lastLogonDate":  null,
+                                                                        "dnsHostName":  null,
+                                                                        "enabled":  true
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "lab_svc_portal",
+                                                     "objectClass":  "user",
+                                                     "distinguishedName":  "CN=lab_svc_portal,OU=LabServiceAccounts,DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "alsoHasConstrainedDelegation":  false,
+                                                                        "servicePrincipalNames":  "HTTP/portal.auditlab.test",
+                                                                        "operatingSystem":  null,
+                                                                        "accountCategory":  "user",
+                                                                        "lastLogonDate":  null,
+                                                                        "dnsHostName":  null,
+                                                                        "enabled":  true
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "userAccountCount":  1,
+                                          "managedServiceAccountCount":  0,
+                                          "duplicatesSkipped":  0,
+                                          "parametersUsed":  {
+                                                                 "includeDisabledAccounts":  false,
+                                                                 "excludedAccountNames":  [
+
+                                                                                          ]
+                                                             },
+                                          "exposedAccountCount":  2,
+                                          "computerAccountCount":  1,
+                                          "alsoConstrainedCount":  0,
+                                          "query":  "Get-ADComputer, Get-ADUser and Get-ADServiceAccount with -LDAPFilter \u0027(userAccountControl:1.2.840.113556.1.4.803:=524288)\u0027",
+                                          "groupManagedServiceAccountCount":  0,
+                                          "summary":  "2 account(s) besides the domain controllers are trusted for unconstrained delegation, so each keeps a reusable copy of the Kerberos ticket of everyone who connects to it. 1 are user accounts rather than computers, which is unusual and worth confirming.",
+                                          "note":  "Domain controllers are excluded by the SERVER_TRUST_ACCOUNT bit in userAccountControl, because every writable domain controller holds this flag by design. Managed service accounts are queried as well as computers and users, because the flag lives in userAccountControl and all three have it. Constrained delegation is a separate and much smaller exposure and is not reported here.",
+                                          "domainControllersSkipped":  1,
+                                          "limitation":  "Whether the exposure has been realised depends on which accounts have authenticated to these hosts, which this scan cannot see. The finding reports the condition, not evidence that a ticket was captured.",
+                                          "enabledCount":  2
+                                      }
+                     },
+                     {
+                         "findingId":  "AD.POLICY.RISKY_GPO:auditlab.test:1",
+                         "checkId":  "AD.POLICY.RISKY_GPO",
+                         "severity":  "Critical",
+                         "detectedAt":  "2026-12-07T08:33:25Z",
+                         "affectedObjectCount":  5,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "Lab Legacy Preferences",
+                                                     "objectClass":  "groupPolicyContainer",
+                                                     "distinguishedName":  "CN={3BCDF9AF-4BD3-4132-94EC-D0573E4DE9AC},CN=Policies,CN=System",
+                                                     "attributes":  {
+                                                                        "issue":  "Stored password (format not recognised)",
+                                                                        "setting":  "Drives.xml",
+                                                                        "detail":  "The file Drives.xml has a cpassword attribute whose value is not well-formed Group Policy Preferences ciphertext, so this tool cannot say it is a recoverable password. It may be a placeholder or a truncated value. The attribute should not be present at all, so confirm what wrote it and remove it.",
+                                                                        "policyGuid":  "{3BCDF9AF-4BD3-4132-94EC-D0573E4DE9AC}",
+                                                                        "valueLength":  14
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "Lab Legacy Preferences",
+                                                     "objectClass":  "groupPolicyContainer",
+                                                     "distinguishedName":  "CN={3BCDF9AF-4BD3-4132-94EC-D0573E4DE9AC},CN=Policies,CN=System",
+                                                     "attributes":  {
+                                                                        "issue":  "Stored password",
+                                                                        "setting":  "Groups.xml",
+                                                                        "detail":  "The file Groups.xml stores a password in a cpassword attribute, and the value has the form of Group Policy Preferences ciphertext. The key that decrypts it was published by Microsoft, and SYSVOL is readable by every account in the domain, so treat this password as already known.",
+                                                                        "policyGuid":  "{3BCDF9AF-4BD3-4132-94EC-D0573E4DE9AC}",
+                                                                        "valueLength":  86
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "Lab Workstation Rights",
+                                                     "objectClass":  "groupPolicyContainer",
+                                                     "distinguishedName":  "CN={63376E0C-A55E-4E51-9958-7DC67C6749D2},CN=Policies,CN=System",
+                                                     "attributes":  {
+                                                                        "issue":  "Guest account enabled",
+                                                                        "setting":  "EnableGuestAccount",
+                                                                        "detail":  "This policy switches the local guest account on, which gives unauthenticated access to every machine it reaches.",
+                                                                        "policyGuid":  "{63376E0C-A55E-4E51-9958-7DC67C6749D2}"
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "Lab Workstation Rights",
+                                                     "objectClass":  "groupPolicyContainer",
+                                                     "distinguishedName":  "CN={63376E0C-A55E-4E51-9958-7DC67C6749D2},CN=Policies,CN=System",
+                                                     "attributes":  {
+                                                                        "issue":  "Dangerous privilege",
+                                                                        "setting":  "SeDebugPrivilege",
+                                                                        "detail":  "SeDebugPrivilege is granted to Authenticated Users, which is every account in the domain. That privilege is a route from ordinary access to full control of the machine.",
+                                                                        "policyGuid":  "{63376E0C-A55E-4E51-9958-7DC67C6749D2}",
+                                                                        "principalScope":  "everyone"
+                                                                    }
+                                                 },
+                                                 {
+                                                     "name":  "Lab Workstation Rights",
+                                                     "objectClass":  "groupPolicyContainer",
+                                                     "distinguishedName":  "CN={63376E0C-A55E-4E51-9958-7DC67C6749D2},CN=Policies,CN=System",
+                                                     "attributes":  {
+                                                                        "issue":  "Dangerous privilege",
+                                                                        "setting":  "SeImpersonatePrivilege",
+                                                                        "detail":  "SeImpersonatePrivilege is granted to Authenticated Users, which is every account in the domain. That privilege is a route from ordinary access to full control of the machine.",
+                                                                        "policyGuid":  "{63376E0C-A55E-4E51-9958-7DC67C6749D2}",
+                                                                        "principalScope":  "everyone"
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "riskyPrivileges":  [
+                                                                  "SeDebugPrivilege",
+                                                                  "SeImpersonatePrivilege",
+                                                                  "SeAssignPrimaryTokenPrivilege",
+                                                                  "SeTcbPrivilege",
+                                                                  "SeCreateTokenPrivilege",
+                                                                  "SeLoadDriverPrivilege",
+                                                                  "SeBackupPrivilege",
+                                                                  "SeRestorePrivilege",
+                                                                  "SeTakeOwnershipPrivilege"
+                                                              ],
+                                          "issueCount":  5,
+                                          "unparsableFileCount":  0,
+                                          "dangerousRightCount":  2,
+                                          "storedPasswordCount":  1,
+                                          "unreadableFileCount":  0,
+                                          "policiesExamined":  8,
+                                          "limitation":  "This reads what the policy says, not what it currently applies to. A policy that is unlinked, disabled or filtered out by security groups is reported the same as one in force, because its scope is held in the directory rather than in these files. A cpassword value is checked for the shape of Group Policy Preferences ciphertext and is never decrypted, so the tool confirms the format and not the plaintext.",
+                                          "unverifiedCpasswordCount":  1,
+                                          "sysvolPath":  "\\\\auditlab.test\\SYSVOL\\auditlab.test\\Policies",
+                                          "policiesPartiallyExamined":  0,
+                                          "guestAccountCount":  1,
+                                          "note":  "Policy is read from the SYSVOL share rather than through the GroupPolicy module, so this check needs no tooling beyond the share every domain member already reads. Only folders named for a GPO GUID are examined, which excludes the ADMX Central Store. Principals are matched by security identifier, which is invariant across domains and languages.",
+                                          "nonPolicyDirectoriesSkipped":  [
+
+                                                                          ],
+                                          "broadPrincipals":  [
+                                                                  "Anonymous Logon",
+                                                                  "Authenticated Users",
+                                                                  "Domain Guests",
+                                                                  "Domain Users",
+                                                                  "Everyone",
+                                                                  "Guests (built-in)",
+                                                                  "Users (built-in)"
+                                                              ],
+                                          "policiesNotExamined":  0,
+                                          "summary":  "5 risky setting(s) across 2 group policy object(s). 1 store a password in SYSVOL that any domain user can decrypt. 1 carry a cpassword attribute whose value was not recognised as ciphertext, so it is reported without that claim. 2 grant a dangerous privilege to a group far broader than it should be. 1 switch on the local guest account.",
+                                          "policiesFullyExamined":  8,
+                                          "policiesTotal":  8
+                                      }
+                     },
+                     {
+                         "findingId":  "AD.ACCOUNT.LAPS_MISSING:auditlab.test:1",
+                         "checkId":  "AD.ACCOUNT.LAPS_MISSING",
+                         "severity":  "High",
+                         "detectedAt":  "2026-12-07T08:33:25Z",
+                         "affectedObjectCount":  1,
+                         "affectedObjects":  [
+                                                 {
+                                                     "name":  "auditlab.test",
+                                                     "objectClass":  "domainDNS",
+                                                     "distinguishedName":  "DC=auditlab,DC=test",
+                                                     "attributes":  {
+                                                                        "issue":  "No AD-backed LAPS attributes in this domain",
+                                                                        "detail":  "Neither the Windows LAPS nor the legacy Microsoft LAPS expiration attribute exists in this domain\u0027s schema, so no computer here is backing up a local administrator password to Active Directory through LAPS. This is not the same as saying the estate has no LAPS at all: Windows LAPS can be configured to back passwords up to Microsoft Entra ID instead, and a device managed that way writes nothing to its Active Directory computer object. This check reads Active Directory only, so it cannot tell a domain with no LAPS from one whose devices are managed through Entra.",
+                                                                        "legacyLapsInSchema":  false,
+                                                                        "windowsLapsInSchema":  false,
+                                                                        "computersExamined":  0
+                                                                    }
+                                                 }
+                                             ],
+                         "evidence":  {
+                                          "issueCount":  1,
+                                          "computersUnmanaged":  0,
+                                          "note":  "The computers were not enumerated. With neither attribute in the schema, no computer in the domain can hold an AD-backed LAPS expiration value, so reading every computer object would confirm what the schema already settled.",
+                                          "computersUnclassified":  0,
+                                          "limitation":  "This check reports only what Active Directory shows. It does not examine Microsoft Entra-backed LAPS, which would require the Microsoft Graph API and directory permissions this project does not have, so a device whose password is backed up to Entra is indistinguishable here from one with no LAPS at all. It does not audit directory services restore mode passwords on domain controllers, which Windows LAPS can manage separately. And it cannot see whether these local administrator passwords are in fact identical across the estate, whether another password manager covers them, or whether the local administrator account has been disabled. Each of those is a manual confirmation.",
+                                          "propertiesRequested":  [
+                                                                      "schema: lDAPDisplayName only"
+                                                                  ],
+                                          "schemaExtended":  false,
+                                          "computersManaged":  0,
+                                          "query":  "Get-ADRootDSE, then Get-ADObject against the schema naming context for lDAPDisplayName \u0027msLAPS-PasswordExpirationTime\u0027 and \u0027ms-Mcs-AdmPwdExpirationTime\u0027",
+                                          "computersExpired":  0,
+                                          "generationsInSchema":  [
+
+                                                                  ],
+                                          "domainControllersSkipped":  0,
+                                          "computersExamined":  0,
+                                          "parametersUsed":  {
+                                                                 "includeDisabledComputers":  false,
+                                                                 "expiredGraceDays":  7,
+                                                                 "excludedComputerNames":  [
+
+                                                                                           ]
+                                                             },
+                                          "detectionScope":  "AD-backed LAPS only. Microsoft Entra-backed LAPS is not examined, and directory services restore mode passwords on domain controllers are not audited.",
+                                          "summary":  "AD-backed LAPS attributes were not detected in this domain. Neither the Windows LAPS nor the legacy Microsoft LAPS expiration attribute is present in the schema, so no local administrator password here is being backed up to Active Directory by LAPS. This check does not determine whether devices use Microsoft Entra-backed LAPS instead, and reads Active Directory only.",
+                                          "computersTotal":  0,
+                                          "readableExpiryValues":  0,
+                                          "unreadableExpiryValues":  0
+                                      }
+                     }
+                 ]
+}
