@@ -105,6 +105,13 @@ counted as a check that passed. The practical consequence is that running
 with fewer rights produces a smaller, honest result rather than a clean
 looking but meaningless one.
 
+In this project's lab, an ordinary domain user with no delegated rights was
+enough for all eight checks. Each thing the checks read is open to Domain
+Users by default: directory objects through Active Directory Web Services
+(TCP 9389), group policy files through `\\<domain>\SYSVOL`, and trust
+objects through `Get-ADTrust`. A domain that has tightened those defaults will
+show the affected checks under `checksFailed` instead.
+
 Run the scan in a **normal, non elevated** PowerShell session, signed in as
 the auditing domain account. Running "as Administrator" can place the session
 in a local machine context rather than the domain account context, and the
@@ -285,28 +292,53 @@ for testing detection accuracy.
 > against. Run it only on an isolated lab domain, never on anything else.
 > Take a virtual machine checkpoint first.
 
-On the lab domain controller, as a domain administrator:
+The script runs on the lab domain controller, as a domain administrator. The
+controller does not need a copy of the repository, only the script. From the
+audit workstation, in a session signed in as a domain administrator:
 
 ```powershell
-cd Implementation\Lab
+New-Item -ItemType Directory \\DC01\C$\Lab -Force | Out-Null
+Copy-Item .\Implementation\Lab\Initialize-VulnerableLab.ps1 \\DC01\C$\Lab\
+```
+
+Then on the domain controller:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+cd C:\Lab
 .\Initialize-VulnerableLab.ps1 -WhatIf     # review what it will do
 .\Initialize-VulnerableLab.ps1 -Verbose    # run it
 ```
 
-It creates stale accounts, weakens the default domain password policy, and
-builds both direct and nested privileged group membership. It also writes
-`ground-truth.json`, a record of exactly what it seeded.
+It creates stale accounts, weakens the default domain password policy, builds
+both direct and nested privileged group membership, adds service accounts
+with service principal names, flags a computer and an account for
+unconstrained delegation, and creates two unlinked group policy objects with
+risky contents. It also writes `ground-truth.json`, a record of exactly what
+it seeded.
 
 That file is how detection accuracy is measured: the tool's findings are
 compared against the known seeded misconfigurations to count false positives
-and false negatives.
+and false negatives. Copy it back to the audit workstation and scan with the
+new-account grace period at **0**: the fixtures are minutes old, and the
+default 30 days hides every stale account. The ground truth lists all of the
+script's never-signed-in accounts as expected stale findings, not only the
+three `stale_user_*` accounts.
 
-A copy from this project's own lab is committed under `BaselineOutputs/`,
-alongside the scan results it is compared against, as evidence that the tool
-was run against a live domain rather than sample data. That is safe only
-because `auditlab.test` is isolated and every account in it was created by
-this script. Ground truth from any other domain names real accounts and must
-not be committed.
+Expect objects the ground truth does not list when the lab holds accounts
+the script did not create. A named administrator in Domain Admins, or a
+hand-made account that has never signed in, is a correct finding that the
+script has no record of.
+
+Restore both lab machines to their pre-seeding snapshot afterwards, together,
+so the domain controller and the workstation stay at the same point.
+
+Copies from this project's own lab are committed under `BaselineOutputs/`,
+one folder per lab, alongside the scan results they are compared against, as
+evidence that the tool was run against a live domain rather than sample data.
+That is safe only because `auditlab.test` is isolated and every account in it
+is a lab account. Ground truth from any other domain names real accounts and
+must not be committed.
 
 ---
 
@@ -324,9 +356,13 @@ it:
 | DNS | Self | 192.168.100.10 |
 | Roles | AD DS, DNS | RSAT only |
 
-Both machines sit on an isolated VirtualBox Internal Network. The audit
-workstation is deliberately separate from the domain controller so that the
-auditing account is never used on the controller itself.
+Both machines sit on an isolated VirtualBox Internal Network
+(192.168.100.0/24, no default gateway). The audit workstation is deliberately
+separate from the domain controller so that the auditing account is never
+used on the controller itself. When the workstation needs software, a second
+NAT adapter is attached temporarily, with a higher interface metric than the
+lab adapter so domain names still resolve through DC01, and disconnected
+again afterwards. The domain controller never gets internet access.
 
 The audit account is an ordinary domain user in a dedicated organizational
 unit:
@@ -335,6 +371,22 @@ unit:
 OU=AuditAccounts,DC=auditlab,DC=test
 sAMAccountName: audit_user
 ```
+
+The rest of the lab's clean baseline, which the seeding script is run on top
+of:
+
+| Area | Configuration |
+|---|---|
+| Top-level OUs | Tier0, Staff, AuditAccounts, Groups, ServiceAccounts, MemberServers, Workstations, LabFixtures, and the default Domain Controllers |
+| Accounts | `adm.chris` (Domain Admins, used on DC01 only), `chris.user` (standard user), `audit_user` (Domain Users only) |
+| Password policy | Minimum length 14, complexity on, lockout after 5 attempts |
+| Group policy | DC Security Baseline (LDAP signing required, channel binding when supported, firewall on), Workstation Baseline (firewall on, Remote Desktop denied), Member Server Baseline, Audit Workstation Policy (PowerShell script block logging) |
+
+A scan of that clean baseline returns two findings, both expected: `adm.chris`
+under excessive privileged group membership, and the domain under LAPS,
+because the schema has not been extended. The staff OU is called `Staff`
+rather than `Users` because an `OU=Users` cannot sit beside the built-in
+`CN=Users` container.
 
 ---
 
@@ -405,6 +457,23 @@ state, even when every requested check completed.
 If the server is still running, open the link it printed again. The token is
 regenerated on every restart, and the dashboard discards one the server has
 stopped accepting rather than offering an action that cannot succeed.
+
+**The stale check reports an account you know has signed in**
+
+Check what the directory holds rather than what you remember:
+
+```powershell
+Get-ADUser <name> -Properties LastLogonDate, lastLogonTimestamp | Format-List
+```
+
+If both are empty, the check is right. The usual cause in a lab is a domain
+controller restored to a snapshot taken before that sign-in. Sign in with the
+account once and the timestamp is written again.
+
+**A seeded lab shows no stale accounts**
+
+The grace period is still 30 days. Set it to 0 in the dashboard, or pass
+`NewAccountGraceDays = 0` on the command line.
 
 **Checks appear under "could not run"**
 

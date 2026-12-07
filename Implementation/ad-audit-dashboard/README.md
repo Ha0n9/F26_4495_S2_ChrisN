@@ -82,7 +82,9 @@ A fresh clone has no `scan-result.json`, because real scan output must never be
 committed. Either run a scan, or open `scan-baseline.json` with **Open a scan
 file**. That baseline is a deliberately incomplete scan, with one check that
 ran and two that did not, so it is also the quickest way to see how the tool
-reports ground it was unable to examine.
+reports ground it was unable to examine. For a complete eight-check scan of a
+seeded lab, open `BaselineOutputs/2026-12-06-forest-2/scan-seeded.json` from
+the repository root instead.
 
 ## The JSON contract
 

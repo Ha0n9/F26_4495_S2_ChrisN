@@ -6,10 +6,13 @@ to render.
 
 ## Status
 
-Seven checks are implemented. The first three have been run against a live
-domain (`auditlab.test`) from an ordinary domain user account. The two
-delegation-related checks, the group policy check and the trust check have
-been verified against stubs and fixtures, and are waiting on a lab run.
+All eight checks are implemented and have been run against a live, seeded
+lab domain (`auditlab.test`) from an ordinary domain user account, with no
+delegated rights. Measured against the seeding script's ground truth on
+7 December 2026, no seeded object was missed and no object a check must
+exclude (krbtgt, the domain controller, SeBackupPrivilege granted to
+Administrators) was reported. The full comparison is in
+`BaselineOutputs/2026-12-06-forest-2/`.
 
 | Check | Id | Severity | Status |
 |---|---|---|---|
@@ -22,8 +25,8 @@ been verified against stubs and fixtures, and are waiting on a lab run.
 | Risky domain or forest trusts | `AD.TRUST.RISKY_TRUST` | Critical, High or Medium | Implemented |
 | Local administrator passwords not backed up to AD by LAPS | `AD.ACCOUNT.LAPS_MISSING` | High, Medium or Low | Implemented |
 
-Every check in the proposal is now implemented. What remains is evaluation,
-not detection.
+Every check in the proposal is implemented and lab-tested. The trust check is
+the exception to "lab-tested" in substance, as described below.
 
 The LAPS check is the only one that reports something missing rather than
 something present, and that shape has consequences worth reading before the

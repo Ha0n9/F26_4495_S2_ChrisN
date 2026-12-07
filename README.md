@@ -19,24 +19,31 @@ viewing the results.
 ## Current state
 
 All eight detection checks from the proposal are implemented and run end to
-end, with the scan started from the dashboard itself.
+end, with the scan started from the dashboard itself. On 7 December 2026 all
+eight were run against a seeded lab domain as an ordinary domain user and
+compared with the seeding script's ground truth: no seeded object was missed,
+and no object the checks must exclude was reported.
 
 | Check | Id | State |
 |---|---|---|
-| Weak domain password policy | `AD.POLICY.WEAK_PASSWORD` | Implemented |
-| Stale enabled accounts | `AD.ACCOUNT.STALE_ENABLED` | Implemented |
-| Excessive privileged group membership | `AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP` | Implemented |
-| Kerberoasting exposure | `AD.PRIVILEGE.KERBEROASTING` | Implemented |
-| Unconstrained delegation | `AD.PRIVILEGE.UNCONSTRAINED_DELEGATION` | Implemented |
-| Risky group policy settings | `AD.POLICY.RISKY_GPO` | Implemented |
-| Risky domain or forest trusts | `AD.TRUST.RISKY_TRUST` | Implemented, not yet exercised in the lab |
-| Local administrator passwords not backed up to AD by LAPS | `AD.ACCOUNT.LAPS_MISSING` | Implemented, AD-backed LAPS only |
+| Weak domain password policy | `AD.POLICY.WEAK_PASSWORD` | Implemented, validated in the lab |
+| Stale enabled accounts | `AD.ACCOUNT.STALE_ENABLED` | Implemented, validated in the lab |
+| Excessive privileged group membership | `AD.PRIVILEGE.EXCESSIVE_ADMIN_MEMBERSHIP` | Implemented, validated in the lab, including nested membership |
+| Kerberoasting exposure | `AD.PRIVILEGE.KERBEROASTING` | Implemented, validated in the lab |
+| Unconstrained delegation | `AD.PRIVILEGE.UNCONSTRAINED_DELEGATION` | Implemented, validated in the lab |
+| Risky group policy settings | `AD.POLICY.RISKY_GPO` | Implemented, validated in the lab |
+| Risky domain or forest trusts | `AD.TRUST.RISKY_TRUST` | Implemented; the lab has no trust, so only the no-trust path is lab-verified |
+| Local administrator passwords not backed up to AD by LAPS | `AD.ACCOUNT.LAPS_MISSING` | Implemented, AD-backed LAPS only; the lab covers the schema-not-extended case |
+
+The lab results, the ground truth they were measured against, and how each
+unexpected object was explained are in
+[`BaselineOutputs/2026-12-06-forest-2/`](BaselineOutputs/2026-12-06-forest-2/README.md).
 
 ## Repository layout
 
 ```
 DocumentsAndReports/      Proposal, progress reports, mid-course report
-BaselineOutputs/          Scan results captured from the test lab, as evidence
+BaselineOutputs/          Lab scan results and ground truth, one folder per lab
 Implementation/
   ADSecurityAudit/        PowerShell module: the detection engine
     Public/               Invoke-ADSecurityAudit, the aggregator
@@ -114,6 +121,8 @@ interface only and have no cloud dependency, and the API requires a token
 generated when it starts.
 
 Scan results from the isolated test lab are committed under `BaselineOutputs/`
-as evidence, which is safe only because every account in that domain was
-created by the seeding script. Output from a real domain must never be
-committed; `.gitignore` excludes the dashboard's working copy for that reason.
+as evidence, which is safe only because every account in that domain is a lab
+account: the seeding script's fixtures, plus a few accounts created by hand
+for the lab that hold no personal data. Output from a real domain must never
+be committed; `.gitignore` excludes the dashboard's working copy for that
+reason.
